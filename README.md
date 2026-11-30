@@ -70,14 +70,16 @@ Warehouse storage, inventory tables, shipment destination coordinates, the authe
 The dashboard includes interface previews for the main logistics workflows:
 
 - **Operations dashboard** — operational overview and shipment/trip summaries.
-- **Shipments** — shipment summary cards, filters, and a shipment table.
+- **Shipments** — shipment summary cards, filters, and an Egypt-based static shipment manifest. The eye action opens a detail drawer with recipient and delivery information, a route illustration, shipment timeline, vehicle, and cargo details. The row menu previews contextual actions such as editing, dispatching, live tracking, rerouting, printing, exception reporting, and cancellation. The new-shipment modal includes customer selection, pickup/delivery details, GIS coordinates, cargo items, handling options, and an SLA due date.
 - **Dispatch Board** — available drivers, unassigned orders, and dispatch deployment controls.
 - **Trip Planning** — draft trip summary, waypoint itinerary, and route analysis.
 - **Live Tracking** — fleet stream, vehicle details, and a map interface.
 - **Exceptions Center** — incident queue, summary, recovery options, and incident visualization.
 - **Warehouses** — warehouse directory and details, now connected to the authenticated API and Leaflet map described above.
+- **Fleet & Drivers** — static fleet directory with vehicle status, driver assignment, cargo capacity, service reminders, search, and filters.
+- **Customers** — static recipient directory for individual delivery customers, with phone numbers, saved delivery addresses, and shipment activity.
 
-Most operational screens are static interface previews backed by local demo data. Their controls and displayed metrics are not all connected to backend workflows yet. The Fleet & Drivers, Customers, Analytics, and Settings navigation entries do not have dedicated pages yet.
+Most operational screens are static interface previews backed by local demo data. Shipment drawer details and row actions are previews; they do not update or persist shipment records. The new-shipment modal does not save shipments, and its customer selection/addition is local to the preview. Customer and shipment APIs are not implemented. A shipment customer is the individual recipient, separate from the store or sender. Other controls and displayed metrics are not all connected to backend workflows yet. Analytics and Settings navigation entries do not have dedicated pages yet.
 
 ## Configuration
 

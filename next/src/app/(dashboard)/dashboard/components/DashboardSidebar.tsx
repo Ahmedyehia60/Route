@@ -33,8 +33,8 @@ const sections: { title: string; items: NavItem[] }[] = [
     items: [
       { label: "Shipments", icon: Package, href: "/dashboard/shipments" },
       { label: "Warehouses", icon: Warehouse, href: "/dashboard/warehouses" },
-      { label: "Fleet & Drivers", icon: Truck },
-      { label: "Customers", icon: Users },
+      { label: "Fleet & Drivers", icon: Truck, href: "/dashboard/fleet-drivers" },
+      { label: "Customers", icon: Users, href: "/dashboard/customers" },
     ],
   },
   {

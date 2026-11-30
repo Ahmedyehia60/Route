@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -13,6 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import { Button, Card, Input, Progress, Statistic, Tag } from "antd";
+import NewShipmentDialog from "../shipments/components/New-shipment/NewShipmentDialog";
 import styles from "../dashboard.module.css";
 
 type Props = {
@@ -51,8 +53,11 @@ const trips = [
 ];
 
 export default function DashboardContent({ onLogout, isLoggingOut }: Props) {
+  const [isShipmentModalOpen, setIsShipmentModalOpen] = useState(false);
+
   return (
     <>
+      <NewShipmentDialog open={isShipmentModalOpen} onClose={() => setIsShipmentModalOpen(false)} />
       <header className={styles.topbar}>
         <Input
           className={styles.search}
@@ -66,6 +71,7 @@ export default function DashboardContent({ onLogout, isLoggingOut }: Props) {
             type="primary"
             className={styles.primaryButton}
             icon={<Plus size={16} />}
+            onClick={() => setIsShipmentModalOpen(true)}
           >
             New shipment
           </Button>

@@ -13,4 +13,15 @@ export type Shipment = {
   sla: string;
   status: string;
   tone: "transit" | "staged" | "hold" | "delivered";
+  consigneePhone: string;
+  destinationCity: string;
+  destinationLatitude: number;
+  destinationLongitude: number;
+  items: { sku: string; name: string; quantity: number; weightKg: number }[];
+  milestones: {
+    title: string;
+    description: string;
+    time: string;
+    state: "complete" | "current" | "pending";
+  }[];
 };
