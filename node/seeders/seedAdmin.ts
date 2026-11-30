@@ -35,7 +35,7 @@ async function seedDatabase() {
       parallelism: 4,
     });
 
-    const adminEmail = "admin@routeflow.com";
+    const adminEmail = "admin@gmail.com";
     const existingUser = await client.query(
       "SELECT id FROM users WHERE email = $1",
       [adminEmail],

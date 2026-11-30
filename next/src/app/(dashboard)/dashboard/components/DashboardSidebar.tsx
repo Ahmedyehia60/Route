@@ -22,17 +22,17 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: "OPERATIONS",
     items: [
       { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-      { label: "Dispatch Board", icon: Route },
-      { label: "Trip Planning", icon: MapPinned },
-      { label: "Live Tracking", icon: Truck },
-      { label: "Exceptions Center", icon: AlertTriangle, count: "6" },
+      { label: "Dispatch Board", icon: Route, href: "/dashboard/dispatch" },
+      { label: "Trip Planning", icon: MapPinned, href: "/dashboard/trip-planning" },
+      { label: "Live Tracking", icon: Truck, href: "/dashboard/live-tracking" },
+      { label: "Exceptions Center", icon: AlertTriangle, count: "7", href: "/dashboard/exceptions" },
     ],
   },
   {
     title: "LOGISTICS",
     items: [
       { label: "Shipments", icon: Package, href: "/dashboard/shipments" },
-      { label: "Warehouses", icon: Warehouse },
+      { label: "Warehouses", icon: Warehouse, href: "/dashboard/warehouses" },
       { label: "Fleet & Drivers", icon: Truck },
       { label: "Customers", icon: Users },
     ],
