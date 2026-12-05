@@ -305,40 +305,6 @@
   height: 14px;
   accent-color: #729c3e;
 }
-.coordinates {
-  display: grid;
-  grid-template-columns: minmax(145px, 1fr) 1fr 1fr;
-  align-items: end;
-  gap: 8px;
-  padding: 9px;
-  border: 1px solid #e6eee8;
-  border-radius: 5px;
-  background: #f8faf8;
-}
-.coordinates > div {
-  display: grid;
-  grid-template-columns: 16px 1fr;
-  align-items: center;
-  gap: 4px 6px;
-  padding-bottom: 8px;
-  color: #5e7f46;
-}
-.coordinates > div strong {
-  color: #455a4d;
-  font-size: 10px;
-}
-.coordinates > div small {
-  grid-column: 2;
-  color: #86928b;
-  font-size: 8px;
-  line-height: 1.35;
-}
-.coordinates .field {
-  font-size: 9px;
-}
-.coordinates .field input {
-  min-height: 32px;
-}
 .itemList {
   display: grid;
   gap: 7px;
@@ -548,6 +514,14 @@
   color: #26391e;
 }
 
+.locationPickerMap {
+  width: 100%;
+  height: 260px;
+  border: 1px solid #dfe9e2;
+  border-radius: 8px;
+  z-index: 0;
+}
+
 @media (max-width: 800px) {
   .formColumns {
     grid-template-columns: 1fr;
@@ -590,13 +564,6 @@
   }
   .fieldWide {
     grid-column: auto;
-  }
-  .coordinates {
-    grid-template-columns: 1fr 1fr;
-  }
-  .coordinates > div {
-    grid-column: 1/-1;
-    padding-bottom: 0;
   }
   .modalFooter {
     align-items: flex-start;

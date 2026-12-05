@@ -14,10 +14,14 @@ import {
 } from "lucide-react";
 import { customers as demoCustomers } from "../../../customers/components/customer-data";
 import styles from "./new-shipment.module.css";
+import { searchAddresses } from "@/lib/geocoding-api";
+import type { GeocodingCandidate } from "@/lib/geocoding-api";
+import LocationPicker from "./LocationPicker";
+import type { MapPoint } from "./LocationPicker";
+import { Input, message, Select } from "antd";
 
 type CustomerOption = {
   id: number;
-  code: string;
   fullName: string;
   phone: string;
   email: string;
@@ -30,7 +34,6 @@ const initialCustomers: CustomerOption[] = demoCustomers
   .filter((customer) => customer.status === "Active")
   .map((customer) => ({
     id: customer.id,
-    code: customer.code,
     fullName: customer.fullName,
     phone: customer.phone,
     email: customer.email,
@@ -62,14 +65,6 @@ export default function NewShipmentDialog({
   const [newCustomerEmail, setNewCustomerEmail] = useState("");
   const [newCustomerCity, setNewCustomerCity] = useState("");
   const [newCustomerAddress, setNewCustomerAddress] = useState("");
-  const [shipperName, setShipperName] = useState("");
-  const [pickupLocation, setPickupLocation] = useState("");
-  const [recipientName, setRecipientName] = useState(
-    initialCustomers[0].fullName,
-  );
-  const [recipientPhone, setRecipientPhone] = useState(
-    initialCustomers[0].phone,
-  );
   const [destinationCity, setDestinationCity] = useState(
     initialCustomers[0].city,
   );
@@ -80,7 +75,12 @@ export default function NewShipmentDialog({
     { id: 1, product: "", quantity: "1" },
   ]);
   const [previewSubmitted, setPreviewSubmitted] = useState(false);
-
+  const [mapPoint, setMapPoint] = useState<MapPoint | null>(null);
+  const [addressQuery, setAddressQuery] = useState(
+    initialCustomers[0].defaultDeliveryAddress,
+  );
+  const [candidates, setCandidates] = useState<GeocodingCandidate[]>([]);
+  const [searchingAddress, setSearchingAddress] = useState(false);
   const selectedCustomer =
     customers.find((customer) => customer.id === selectedCustomerId) ??
     customers[0];
@@ -101,19 +101,27 @@ export default function NewShipmentDialog({
     const customer = customers.find((item) => item.id === id);
     if (!customer) return;
     setSelectedCustomerId(id);
-    setRecipientName(customer.fullName);
-    setRecipientPhone(customer.phone);
     setDestinationCity(customer.city);
     setDestinationAddress(customer.defaultDeliveryAddress);
+    setAddressQuery(customer.defaultDeliveryAddress);
+    setMapPoint(null);
+    setCandidates([]);
     setPreviewSubmitted(false);
   }
 
   function addCustomer() {
-    if (!newCustomerName.trim() || !newCustomerPhone.trim()) return;
+    if (
+      !newCustomerName.trim() ||
+      !newCustomerPhone.trim() ||
+      !newCustomerCity.trim() ||
+      !newCustomerAddress.trim()
+    ) {
+      message.warning("Enter the customer's name, phone, city, and address.");
+      return;
+    }
     const id = Math.max(0, ...customers.map((customer) => customer.id)) + 1;
     const customer: CustomerOption = {
       id,
-      code: `CUS-${String(id).padStart(3, "0")}`,
       fullName: newCustomerName.trim(),
       phone: newCustomerPhone.trim(),
       email: newCustomerEmail.trim(),
@@ -122,10 +130,11 @@ export default function NewShipmentDialog({
     };
     setCustomers((current) => [...current, customer]);
     setSelectedCustomerId(id);
-    setRecipientName(customer.fullName);
-    setRecipientPhone(customer.phone);
     setDestinationCity(customer.city);
     setDestinationAddress(customer.defaultDeliveryAddress);
+    setAddressQuery(customer.defaultDeliveryAddress);
+    setMapPoint(null);
+    setCandidates([]);
     setShowAddCustomer(false);
     setNewCustomerName("");
     setNewCustomerPhone("");
@@ -144,7 +153,37 @@ export default function NewShipmentDialog({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!mapPoint) {
+      message.warning("Please select a delivery map point on the map.");
+      return;
+    }
+
     setPreviewSubmitted(true);
+  }
+
+  async function handleAddressSearch() {
+    const query = addressQuery.trim();
+
+    if (query.length < 3) {
+      message.warning("Write the address to search for it.");
+      return;
+    }
+
+    setSearchingAddress(true);
+
+    try {
+      const results = await searchAddresses(`${query}, Egypt`);
+      setCandidates(results);
+
+      if (results.length === 0) {
+        message.info("Didn't find any address candidates.");
+      }
+    } catch {
+      message.error("Address search failed. Please try again later.");
+    } finally {
+      setSearchingAddress(false);
+    }
   }
 
   return (
@@ -168,7 +207,7 @@ export default function NewShipmentDialog({
           <div className={styles.modalTitleText}>
             <span>SHIPMENT INTAKE / NEW RECORD</span>
             <h2 id="new-shipment-title">Create a shipment</h2>
-            <p>Enter the recipient, pickup, destination, and cargo details.</p>
+            <p>Select the recipient, confirm the destination, and enter cargo details.</p>
           </div>
           <button
             type="button"
@@ -292,8 +331,11 @@ export default function NewShipmentDialog({
                           />
                         </label>
                         <label className={styles.field}>
-                          <span>City</span>
+                          <span>
+                            City <b>*</b>
+                          </span>
                           <input
+                            required
                             value={newCustomerCity}
                             onChange={(event) =>
                               setNewCustomerCity(event.target.value)
@@ -304,13 +346,16 @@ export default function NewShipmentDialog({
                         <label
                           className={`${styles.field} ${styles.fieldWide}`}
                         >
-                          <span>Default delivery address</span>
+                          <span>
+                            Delivery address <b>*</b>
+                          </span>
                           <input
+                            required
                             value={newCustomerAddress}
                             onChange={(event) =>
                               setNewCustomerAddress(event.target.value)
                             }
-                            placeholder="Optional saved address"
+                            placeholder="Street, building, area"
                           />
                         </label>
                       </div>
@@ -330,121 +375,84 @@ export default function NewShipmentDialog({
                 <div className={styles.sectionHeading}>
                   <span>02</span>
                   <div>
-                    <h3>Pickup &amp; delivery</h3>
+                    <h3>Delivery &amp; warehouse assignment</h3>
                     <p>
-                      Sender and recipient details are saved with the shipment.
+                      Delivery comes from the selected customer. The system will choose a warehouse automatically.
                     </p>
                   </div>
                 </div>
                 <div className={styles.fieldGrid}>
-                  <label className={styles.field}>
+                  <div className={`${styles.selectedCustomer} ${styles.fieldWide}`}>
+                    <MapPin size={15} />
                     <span>
-                      Store / shipper name <b>*</b>
-                    </span>
-                    <input
-                      required
-                      value={shipperName}
-                      onChange={(event) => setShipperName(event.target.value)}
-                      placeholder="Online store or sender"
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span>
-                      Pickup location <b>*</b>
-                    </span>
-                    <input
-                      required
-                      value={pickupLocation}
-                      onChange={(event) =>
-                        setPickupLocation(event.target.value)
-                      }
-                      placeholder="Store, warehouse, or pickup address"
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span>
-                      Recipient name <b>*</b>
-                    </span>
-                    <input
-                      required
-                      value={recipientName}
-                      onChange={(event) => setRecipientName(event.target.value)}
-                      placeholder="Person receiving the order"
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span>
-                      Recipient phone <b>*</b>
-                    </span>
-                    <input
-                      required
-                      value={recipientPhone}
-                      onChange={(event) =>
-                        setRecipientPhone(event.target.value)
-                      }
-                      placeholder="+20 ..."
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span>
-                      Destination city <b>*</b>
-                    </span>
-                    <input
-                      required
-                      value={destinationCity}
-                      onChange={(event) =>
-                        setDestinationCity(event.target.value)
-                      }
-                      placeholder="Cairo, Giza, Alexandria..."
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span>
-                      Destination address <b>*</b>
-                    </span>
-                    <input
-                      required
-                      value={destinationAddress}
-                      onChange={(event) =>
-                        setDestinationAddress(event.target.value)
-                      }
-                      placeholder="Street, building, area"
-                    />
-                  </label>
-                  <div className={`${styles.coordinates} ${styles.fieldWide}`}>
-                    <div>
-                      <MapPin size={14} />
-                      <strong>Delivery map point</strong>
+                      <strong>Deliver to: {selectedCustomer.fullName} · {selectedCustomer.phone}</strong>
                       <small>
-                        Needed for warehouse distance and road-route checks
+                        {destinationAddress || "No delivery address"}
+                        {destinationCity ? `, ${destinationCity}` : ""}
+                      </small>
+                    </span>
+                    <Check size={15} />
+                  </div>
+                  <div className={`${styles.field} ${styles.fieldWide}`}>
+                      <span>Search delivery location</span>
+
+                      <Input.Search
+                        value={addressQuery}
+                        onChange={(event) =>
+                          setAddressQuery(event.target.value)
+                        }
+                        onSearch={() => void handleAddressSearch()}
+                        loading={searchingAddress}
+                        enterButton="Search"
+                        placeholder="Area, street, or landmark in Egypt"
+                      />
+                    </div>
+
+                    {candidates.length > 0 && (
+                      <div className={`${styles.field} ${styles.fieldWide}`}>
+                        <span>Search results</span>
+
+                        <Select
+                          style={{ width: "100%" }}
+                          placeholder="Choose a result"
+                          options={candidates.map((candidate, index) => ({
+                            value: String(index),
+                            label: candidate.displayName,
+                          }))}
+                          onChange={(value: string) => {
+                            const candidate = candidates[Number(value)];
+
+                            setMapPoint({
+                              latitude: candidate.latitude,
+                              longitude: candidate.longitude,
+                            });
+                            setDestinationAddress(candidate.displayName);
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <div className={`${styles.field} ${styles.fieldWide}`}>
+                      <span>Delivery map point</span>
+
+                      <LocationPicker point={mapPoint} onChange={setMapPoint} />
+
+                      <small>
+                       Click on the map to select a delivery point, or choose from the search results above.
+                        {mapPoint
+                          ? ` Coordinates: ${mapPoint.latitude.toFixed(6)}, ${mapPoint.longitude.toFixed(6)}`
+                          : " No location selected"}
                       </small>
                     </div>
-                    <label className={styles.field}>
-                      <span>
-                        Latitude <b>*</b>
-                      </span>
-                      <input
-                        required
-                        type="number"
-                        step="any"
-                        min="-90"
-                        max="90"
-                        placeholder="30.0444"
-                      />
-                    </label>
-                    <label className={styles.field}>
-                      <span>
-                        Longitude <b>*</b>
-                      </span>
-                      <input
-                        required
-                        type="number"
-                        step="any"
-                        min="-180"
-                        max="180"
-                        placeholder="31.2357"
-                      />
-                    </label>
+                  <div className={`${styles.assignmentNote} ${styles.fieldWide}`}>
+                    <MapPin size={16} />
+                    <div>
+                      <strong>Fulfillment warehouse</strong>
+                      <p>
+                        Assigned automatically after the cargo and delivery location are confirmed.
+                      </p>
+                      <span>Automatic assignment will be connected with the shipment backend.</span>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -607,17 +615,10 @@ export default function NewShipmentDialog({
                 <strong>{selectedCustomer.fullName}</strong>
               </div>
               <div className={styles.summaryLine}>
-                <span>Store / shipper</span>
-                <strong>{shipperName || "Not entered"}</strong>
-              </div>
-              <div className={styles.summaryLine}>
-                <span>Pickup</span>
-                <strong>{pickupLocation || "Not entered"}</strong>
-              </div>
-              <div className={styles.summaryLine}>
                 <span>Delivery</span>
                 <strong>
-                  {destinationAddress || "Not entered"}, {destinationCity}
+                  {destinationAddress || "Not entered"}
+                  {destinationCity ? `, ${destinationCity}` : ""}
                 </strong>
               </div>
               <div className={styles.summaryLine}>
@@ -634,17 +635,6 @@ export default function NewShipmentDialog({
                   ))}
                 </div>
               )}
-              <div className={styles.assignmentNote}>
-                <MapPin size={16} />
-                <div>
-                  <strong>Warehouse assignment</strong>
-                  <p>
-                    Eligible warehouse selection can use inventory, destination,
-                    and road-route data once connected.
-                  </p>
-                  <span>Not active in this static preview</span>
-                </div>
-              </div>
               <div className={styles.systemFields}>
                 <div>
                   <span>Tracking number</span>

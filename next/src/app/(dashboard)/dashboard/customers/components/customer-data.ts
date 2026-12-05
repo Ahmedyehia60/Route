@@ -1,9 +1,19 @@
-import { Customer } from "@/domain/customer";
+type CustomerPreview = {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string;
+  city: string;
+  defaultDeliveryAddress: string;
+  status: "Active" | "Inactive";
+  totalShipments: number;
+  activeShipments: number;
+  recentShipments: { id: string; status: string }[];
+};
 
-export const customers: Customer[] = [
+export const customers: CustomerPreview[] = [
   {
     id: 1,
-    code: "CUS-001",
     fullName: "Nour Ahmed",
     phone: "+20 100 000 0101",
     email: "nour.ahmed@example.test",
@@ -19,7 +29,6 @@ export const customers: Customer[] = [
   },
   {
     id: 2,
-    code: "CUS-002",
     fullName: "Karim Mostafa",
     phone: "+20 100 000 0102",
     email: "karim.mostafa@example.test",
@@ -32,7 +41,6 @@ export const customers: Customer[] = [
   },
   {
     id: 3,
-    code: "CUS-003",
     fullName: "Salma Ibrahim",
     phone: "+20 100 000 0103",
     email: "salma.ibrahim@example.test",
@@ -45,7 +53,6 @@ export const customers: Customer[] = [
   },
   {
     id: 4,
-    code: "CUS-004",
     fullName: "Youssef Ali",
     phone: "+20 100 000 0104",
     email: "youssef.ali@example.test",
@@ -58,7 +65,6 @@ export const customers: Customer[] = [
   },
   {
     id: 5,
-    code: "CUS-005",
     fullName: "Malak Hassan",
     phone: "+20 100 000 0105",
     email: "malak.hassan@example.test",
@@ -71,7 +77,6 @@ export const customers: Customer[] = [
   },
   {
     id: 6,
-    code: "CUS-006",
     fullName: "Omar Fathy",
     phone: "+20 100 000 0106",
     email: "omar.fathy@example.test",
